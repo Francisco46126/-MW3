@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interwebz Records — Sello Discográfico Independiente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void: #0b0d0a;
+    --bg-panel: #14170f;
+    --bg-panel-raised: #1a1d14;
+    --ink: #e7e6dc;
+    --ink-dim: #9a9c8f;
+    --olive: #7c8f5e;
+    --olive-bright: #a8c47a;
+    --line: rgba(231,230,220,0.09);
+    --warn: #9c6a45;
+    --font-display: 'Big Shoulders Display', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --dur: 260ms;
+    --sidebar-w: 260px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    :root{ --dur: 0ms; }
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background: var(--bg-void);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1,h2,h3{
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 800;
+    margin: 0 0 0.5em;
+    color: var(--ink);
+  }
+  p{ line-height:1.6; color: var(--ink-dim); margin:0 0 1em; }
+  button{ font-family: inherit; }
+  a{ color: var(--olive-bright); }
+
+  /* atmosphere: grain + vignette + scanlines */
+  .grain{
+    position: fixed; inset:0; pointer-events:none; z-index: 50;
+    opacity: 0.05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  .vignette{
+    position: fixed; inset:0; pointer-events:none; z-index: 49;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.55) 100%);
+  }
+  .scanlines{
+    position: fixed; inset:0; pointer-events:none; z-index: 48;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.14) 0px, rgba(0,0,0,0.14) 1px, transparent 2px, transparent 3px);
+    opacity: 0.35;
+  }
+  .boot{
+    position: fixed; inset:0; z-index: 100; background: #000;
+    animation: bootFlicker 900ms ease-out forwards;
+  }
+  @keyframes bootFlicker{
+    0%{ opacity:1; }
+    8%{ opacity:0.2; }
+    14%{ opacity:0.9; }
+    22%{ opacity:0.15; }
+    30%{ opacity:1; }
+    100%{ opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .boot{ display:none; }
+  }
+
+  /* corner bracket motif */
+  .bracket{ position:relative; }
+  .bracket::before, .bracket::after{
+    content:""; position:absolute; width:12px; height:12px;
+    border: 2px solid var(--olive); opacity:0; transition: opacity var(--dur) ease;
+  }
+  .bracket::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; }
+  .bracket::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; }
+  .bracket:hover::before, .bracket:hover::after,
+  .bracket:focus-within::before, .bracket:focus-within::after,
+  .bracket--active::before, .bracket--active::after{ opacity:1; }
+
+  /* app shell */
+  .app{ min-height:100vh; display:flex; flex-direction:column; }
+
+  .hud-top{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0.9rem 1.4rem;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(to bottom, rgba(255,255,255,0.02), transparent);
+  }
+  .hud-top__brand{
+    font-family: var(--font-display); font-weight:900; letter-spacing:0.06em;
+    font-size: 1.15rem; text-transform:uppercase;
+  }
+  .hud-top__brand span{ color: var(--olive-bright); }
+  .hud-top__status{
+    display:flex; align-items:center; gap:0.5rem;
+    font-family: var(--font-mono); font-size:0.72rem; color: var(--ink-dim);
+    letter-spacing: 0.08em;
+  }
+  .hud-top__status .dot{
+    width:7px; height:7px; border-radius:50%; background: var(--olive-bright);
+    box-shadow: 0 0 6px var(--olive-bright);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce){ .hud-top__status .dot{ animation:none; } }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
+  .menu-toggle{
+    display:none; background:none; border:1px solid var(--line); color:var(--ink);
+    font-family: var(--font-mono); font-size:0.7rem; letter-spacing:0.1em;
+    padding: 0.5rem 0.8rem; cursor:pointer;
+  }
+  .menu-toggle:hover{ border-color: var(--olive); }
+
+  .shell{ flex:1; display:flex; min-height:0; }
+
+  /* sidebar nav */
+  .sidebar{
+    width: var(--sidebar-w); flex-shrink:0;
+    border-right: 1px solid var(--line);
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding: 1.5rem 0;
+  }
+  .nav-list{ list-style:none; margin:0; padding:0; }
+  .nav-item{
+    display:flex; align-items:center; gap:0.9rem; width:100%;
+    background:none; border:none; color: var(--ink-dim);
+    font-family: var(--font-display); font-weight:700; font-size:1rem;
+    text-transform:uppercase; letter-spacing:0.05em;
+    padding: 0.85rem 1.5rem; cursor:pointer; text-align:left;
+    border-left: 2px solid transparent;
+    transition: color var(--dur) ease, border-color var(--dur) ease, background var(--dur) ease;
+  }
+  .nav-index{
+    font-family: var(--font-mono); font-weight:400; font-size:0.72rem;
+    color: var(--olive);
+  }
+  .nav-item:hover{ color: var(--ink); background: rgba(255,255,255,0.02); }
+  .nav-item:focus-visible{ outline: 2px solid var(--olive-bright); outline-offset: -2px; }
+  .nav-item.active{
+    color: var(--ink); border-left-color: var(--olive-bright);
+    background: linear-gradient(to right, rgba(124,143,94,0.12), transparent);
+  }
+  .nav-item.active .nav-index{ color: var(--olive-bright); }
+
+  .sidebar-footer{
+    padding: 1rem 1.5rem 0; border-top: 1px solid var(--line);
+    font-family: var(--font-mono); font-size:0.68rem; color: var(--ink-dim);
+    letter-spacing:0.06em;
+  }
+  .sidebar-footer__row{ display:flex; justify-content:space-between; padding: 0.35rem 0; }
+  .sidebar-footer__row span{ color: var(--olive-bright); }
+
+  /* content area */
+  .content{ flex:1; overflow-y:auto; padding: 2.5rem 3rem 4rem; min-width:0; }
+  .content:focus{ outline:none; }
+  .page{ display:none; animation: pageIn var(--dur) ease; }
+  .page.active{ display:block; }
+  @keyframes pageIn{
+    from{ opacity:0; transform: translateX(10px); }
+    to{ opacity:1; transform: translateX(0); }
+  }
+  .eyebrow{
+    font-family: var(--font-mono); font-size:0.72rem; color: var(--olive);
+    letter-spacing:0.15em; text-transform:uppercase; margin-bottom:0.6rem;
+  }
+  .divider{ border:none; border-top:1px solid var(--line); margin: 2rem 0; }
+
+  /* home */
+  .hero{ max-width: 640px; margin-bottom: 2.5rem; }
+  .hero h1{ font-size: clamp(2.2rem, 5vw, 3.4rem); line-height:1.02; }
+  .hero p{ font-size:1.05rem; max-width: 480px; }
+  .btn{
+    display:inline-flex; align-items:center; gap:0.6rem;
+    background: transparent; border:1px solid var(--olive); color: var(--ink);
+    font-family: var(--font-display); font-weight:700; text-transform:uppercase;
+    letter-spacing:0.06em; font-size:0.95rem; padding: 0.75rem 1.4rem;
+    cursor:pointer; transition: background var(--dur) ease, border-color var(--dur) ease;
+    text-decoration:none;
+  }
+  .btn:hover{ background: rgba(124,143,94,0.14); border-color: var(--olive-bright); }
+  .btn:focus-visible{ outline: 2px solid var(--olive-bright); outline-offset:2px; }
+  .btn--ghost{ border-color: var(--line); color: var(--ink-dim); }
+  .btn--ghost:hover{ border-color: var(--olive); color: var(--ink); }
+
+  .transmission{
+    padding: 1.6rem; background: var(--bg-panel); max-width: 620px;
+  }
+  .transmission__row{ display:flex; gap:1.2rem; align-items:center; }
+  .transmission__art{
+    width:76px; height:76px; flex-shrink:0;
+    background: linear-gradient(135deg, var(--olive), #2c3320);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:900; font-size:1.6rem; color: var(--bg-void);
+  }
+  .transmission__meta{ font-family: var(--font-mono); font-size:0.7rem; color: var(--ink-dim); margin-bottom:0.3rem; letter-spacing:0.05em; }
+  .transmission__title{ font-family: var(--font-display); font-weight:800; text-transform:uppercase; font-size:1.2rem; }
+
+  .quick-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:1px; background: var(--line); margin-top:2rem; max-width: 780px; }
+  .quick-tile{
+    background: var(--bg-panel); padding: 1.4rem 1.2rem; cursor:pointer; border:none; text-align:left; color: var(--ink);
+    display:flex; flex-direction:column; gap:0.4rem;
+  }
+  .quick-tile:hover{ background: var(--bg-panel-raised); }
+  .quick-tile:focus-visible{ outline: 2px solid var(--olive-bright); outline-offset:-2px; }
+  .quick-tile .nav-index{ font-size:0.7rem; }
+  .quick-tile strong{ font-family: var(--font-display); text-transform:uppercase; font-size:1rem; letter-spacing:0.03em; }
+
+  /* artists */
+  .roster-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:1px; background: var(--line); }
+  .artist-card{
+    background: var(--bg-panel); padding: 1.4rem; cursor:pointer; border:none; text-align:left; color:var(--ink);
+    display:flex; flex-direction:column; gap:0.9rem; position:relative;
+  }
+  .artist-card:hover{ background: var(--bg-panel-raised); }
+  .artist-card:focus-visible{ outline: 2px solid var(--olive-bright); outline-offset:-2px; }
+  .artist-card__head{ display:flex; align-items:center; gap:0.9rem; }
+  .avatar{
+    width:52px; height:52px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:900; font-size:1.3rem; color: var(--bg-void);
+  }
+  .artist-card__name{ font-family: var(--font-display); font-weight:800; text-transform:uppercase; font-size:1.05rem; }
+  .artist-card__genre{ font-family: var(--font-mono); font-size:0.68rem; color: var(--olive-bright); letter-spacing:0.05em; }
+  .meters{ display:flex; flex-direction:column; gap:0.45rem; }
+  .meter{ display:flex; align-items:center; gap:0.6rem; }
+  .meter__label{ font-family: var(--font-mono); font-size:0.62rem; color: var(--ink-dim); width:64px; flex-shrink:0; letter-spacing:0.04em; }
+  .meter__track{
+    flex:1; height:6px; background: rgba(255,255,255,0.06);
+    background-image: repeating-linear-gradient(to right, transparent 0 10%, rgba(0,0,0,0.4) 10% 11%);
+  }
+  .meter__fill{ height:100%; background: var(--olive); }
+
+  /* artist dossier overlay */
+  .dossier-backdrop{
+    position: fixed; inset:0; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px);
+    z-index: 60; display:flex; justify-content:flex-end;
+  }
+  .dossier-backdrop[hidden]{ display:none; }
+  .dossier{
+    width: min(440px, 92vw); height:100%; background: var(--bg-panel);
+    border-left: 1px solid var(--olive); padding: 2rem; overflow-y:auto;
+    transform: translateX(0); animation: slideIn var(--dur) ease;
+  }
+  @keyframes slideIn{ from{ transform: translateX(24px); opacity:0.6; } to{ transform: translateX(0); opacity:1; } }
+  .dossier__close{
+    background:none; border:1px solid var(--line); color: var(--ink-dim);
+    font-family: var(--font-mono); font-size:0.68rem; letter-spacing:0.08em;
+    padding: 0.4rem 0.7rem; cursor:pointer; float:right;
+  }
+  .dossier__close:hover{ border-color: var(--olive); color: var(--ink); }
+  .dossier__avatar{ width:64px; height:64px; display:flex; align-items:center; justify-content:center; font-family: var(--font-display); font-weight:900; font-size:1.6rem; color: var(--bg-void); margin-bottom:1rem; }
+  .dossier__facts{ font-family: var(--font-mono); font-size:0.7rem; color: var(--ink-dim); margin: 1.2rem 0; }
+  .dossier__facts div{ display:flex; justify-content:space-between; padding:0.3rem 0; border-bottom:1px solid var(--line); }
+  .dossier__facts span{ color: var(--olive-bright); }
+
+  /* releases */
+  .release-row{
+    display:grid; grid-template-columns: 90px 1fr 140px 110px; gap:1rem; align-items:center;
+    padding: 0.9rem 0.5rem; border-bottom: 1px solid var(--line);
+    border-left: 2px solid transparent; transition: border-color var(--dur) ease, background var(--dur) ease;
+  }
+  .release-row:hover{ border-left-color: var(--olive-bright); background: rgba(255,255,255,0.015); }
+  .release-row__code{ font-family: var(--font-mono); font-size:0.72rem; color: var(--olive); }
+  .release-row__title{ font-family: var(--font-display); font-weight:700; text-transform:uppercase; font-size:0.95rem; }
+  .release-row__artist{ font-family: var(--font-mono); font-size:0.68rem; color: var(--ink-dim); }
+  .release-row__format{ font-family: var(--font-mono); font-size:0.7rem; color: var(--ink-dim); }
+  .release-row__date{ font-family: var(--font-mono); font-size:0.7rem; color: var(--ink-dim); text-align:right; }
+  .release-head{
+    display:grid; grid-template-columns: 90px 1fr 140px 110px; gap:1rem;
+    padding: 0 0.5rem 0.6rem; font-family: var(--font-mono); font-size:0.62rem;
+    color: var(--ink-dim); letter-spacing:0.08em; border-bottom:1px solid var(--olive);
+  }
+  .release-head span:last-child{ text-align:right; }
+
+  /* about */
+  .facts-panel{
+    display:grid; grid-template-columns: repeat(2, 1fr); gap:1px; background: var(--line);
+    max-width: 560px; margin-top:1.6rem;
+  }
+  .facts-panel div{ background: var(--bg-panel); padding:1rem 1.2rem; }
+  .facts-panel .k{ font-family: var(--font-mono); font-size:0.62rem; color: var(--ink-dim); letter-spacing:0.08em; margin-bottom:0.3rem; }
+  .facts-panel .v{ font-family: var(--font-display); font-weight:800; text-transform:uppercase; font-size:1rem; color: var(--olive-bright); }
+
+  /* contact */
+  .contact-grid{ display:grid; grid-template-columns: 1fr 260px; gap: 2.5rem; max-width: 780px; }
+  @media (max-width: 720px){ .contact-grid{ grid-template-columns: 1fr; } }
+  .field{ margin-bottom: 1.2rem; }
+  .field label{
+    display:block; font-family: var(--font-mono); font-size:0.68rem; color: var(--ink-dim);
+    letter-spacing:0.08em; margin-bottom:0.4rem; text-transform:uppercase;
+  }
+  .field input, .field textarea{
+    width:100%; background: var(--bg-panel); border:1px solid var(--line); color: var(--ink);
+    font-family: var(--font-body); font-size:0.95rem; padding:0.7rem 0.8rem;
+    transition: border-color var(--dur) ease;
+  }
+  .field input:focus, .field textarea:focus{ outline:none; border-color: var(--olive-bright); }
+  .field textarea{ min-height:120px; resize:vertical; }
+  .form-status{ font-family: var(--font-mono); font-size:0.75rem; color: var(--olive-bright); margin-top:0.8rem; min-height:1.2em; }
+  .alt-contact{ background: var(--bg-panel); padding:1.4rem; height:fit-content; }
+  .alt-contact .eyebrow{ margin-bottom:0.8rem; }
+  .alt-contact a{ display:block; margin-bottom:0.6rem; font-family: var(--font-mono); font-size:0.8rem; }
+
+  /* bottom hud */
+  .hud-bottom{
+    display:flex; gap:1.6rem; align-items:center; padding: 0.7rem 1.4rem;
+    border-top: 1px solid var(--line); font-family: var(--font-mono);
+    font-size:0.65rem; color: var(--ink-dim); letter-spacing:0.06em;
+  }
+  .hud-bottom__right{ margin-left:auto; }
+
+  /* mobile */
+  @media (max-width: 860px){
+    .menu-toggle{ display:block; }
+    .sidebar{
+      position: fixed; inset:0 0 0 auto; width:min(320px, 84vw);
+      transform: translateX(100%); transition: transform var(--dur) ease;
+      background: var(--bg-void); z-index: 70; border-left:1px solid var(--olive);
+      padding-top: 4rem;
+    }
+    .sidebar.open{ transform: translateX(0); }
+    .content{ padding: 1.6rem 1.2rem 3rem; }
+    .quick-grid{ grid-template-columns: 1fr; }
+    .release-row, .release-head{ grid-template-columns: 70px 1fr 90px; }
+    .release-row__format, .release-head span:nth-child(3){ display:none; }
+    .hud-bottom span:not(.hud-bottom__right){ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="boot" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="hud-top">
+    <div class="hud-top__brand">INTERWEBZ <span>RECORDS</span></div>
+    <div class="hud-top__status"><span class="dot" aria-hidden="true"></span> SEÑAL: ACTIVA</div>
+    <button class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false">MENÚ</button>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <ol class="nav-list">
+        <li><button class="nav-item active" data-target="home" aria-current="page"><span class="nav-index">01</span>Hogar</button></li>
+        <li><button class="nav-item" data-target="artists"><span class="nav-index">02</span>Artistas</button></li>
+        <li><button class="nav-item" data-target="releases"><span class="nav-index">03</span>Comunicados</button></li>
+        <li><button class="nav-item" data-target="about"><span class="nav-index">04</span>Acerca de</button></li>
+        <li><button class="nav-item" data-target="contact"><span class="nav-index">05</span>Contacto</button></li>
+      </ol>
+      <div class="sidebar-footer">
+        <div class="sidebar-footer__row">UBICACIÓN <span>CÓRDOBA, AR</span></div>
+        <div class="sidebar-footer__row">HORA LOCAL <span id="clock">--:--</span></div>
+      </div>
+    </nav>
+
+    <main class="content" id="content" tabindex="-1">
+
+      <!-- HOME -->
+      <section class="page active" id="page-home" data-page="home">
+        <div class="hero">
+          <div class="eyebrow">Sello discográfico independiente</div>
+          <h1>Grabamos lo que<br>el resto no toca.</h1>
+          <p>Cinco artistas, cero fórmulas. Interwebz Records edita música desde Córdoba para quien prefiere el ruido real al algoritmo.</p>
+          <button class="btn" data-target="artists">Ver roster</button>
+        </div>
+
+        <div class="eyebrow">Última transmisión</div>
+        <div class="transmission bracket">
+          <div class="transmission__row">
+            <div class="transmission__art" aria-hidden="true">N</div>
+            <div>
+              <div class="transmission__meta">IWR-005 · 05/2026 · Digital + Vinilo</div>
+              <div class="transmission__title">NULL — Señales Perdidas EP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <button class="quick-tile" data-target="artists"><span class="nav-index">02</span><strong>Artistas</strong></button>
+          <button class="quick-tile" data-target="releases"><span class="nav-index">03</span><strong>Comunicados</strong></button>
+          <button class="quick-tile" data-target="contact"><span class="nav-index">05</span><strong>Contacto</strong></button>
+        </div>
+      </section>
+
+      <!-- ARTISTS -->
+      <section class="page" id="page-artists" data-page="artists">
+        <div class="eyebrow">02 / Roster</div>
+        <h2>Artistas</h2>
+        <p>Tocá una ficha para ver el perfil completo.</p>
+        <div class="roster-grid" id="rosterGrid"></div>
+      </section>
+
+      <!-- RELEASES -->
+      <section class="page" id="page-releases" data-page="releases">
+        <div class="eyebrow">03 / Catálogo</div>
+        <h2>Comunicados</h2>
+        <p>Todos los lanzamientos del sello, en orden.</p>
+        <div class="release-head"><span>Código</span><span>Título</span><span>Formato</span><span>Fecha</span></div>
+        <div id="releaseList"></div>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="page" id="page-about" data-page="about">
+        <div class="eyebrow">04 / Briefing</div>
+        <h2>Acerca de</h2>
+        <p>Interwebz Records arrancó en 2023 en Córdoba, grabando bandas de sala de ensayo en cintas prestadas. La idea nunca cambió: editar lo que a las bandas les daría vergüenza mandar a un sello grande.</p>
+        <p>No hay fórmula de éxito, hay criterio. Cada lanzamiento se elige a mano, se masteriza con lo que hay, y sale cuando está listo — no cuando conviene.</p>
+        <div class="facts-panel">
+          <div><div class="k">Fundado</div><div class="v">2023</div></div>
+          <div><div class="k">Sede</div><div class="v">Córdoba, AR</div></div>
+          <div><div class="k">Artistas</div><div class="v">05</div></div>
+          <div><div class="k">Lanzamientos</div><div class="v">05</div></div>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section class="page" id="page-contact" data-page="contact">
+        <div class="eyebrow">05 / Canal</div>
+        <h2>Contacto</h2>
+        <p>¿Maqueta, prensa o propuesta? Escribinos.</p>
+        <div class="contact-grid">
+          <form id="contactForm" novalidate>
+            <div class="field">
+              <label for="fName">Nombre</label>
+              <input type="text" id="fName" name="name" required>
+            </div>
+            <div class="field">
+              <label for="fEmail">Email</label>
+              <input type="email" id="fEmail" name="email" required>
+            </div>
+            <div class="field">
+              <label for="fMsg">Mensaje</label>
+              <textarea id="fMsg" name="message" required></textarea>
+            </div>
+            <button type="submit" class="btn">Transmitir</button>
+            <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+          </form>
+          <div class="alt-contact bracket">
+            <div class="eyebrow">Otros canales</div>
+            <a href="https://wa.me/5490000000000" target="_blank" rel="noopener">→ Hablar por WhatsApp</a>
+            <a href="#">→ Instagram</a>
+            <a href="#">→ Bandcamp</a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="hud-bottom">
+    <span>↑↓ Navegar</span>
+    <span>Enter Seleccionar</span>
+    <span class="hud-bottom__right">Interwebz Records © 2026</span>
+  </footer>
+</div>
+
+<div class="dossier-backdrop" id="dossierBackdrop" hidden>
+  <div class="dossier" id="dossierPanel" role="dialog" aria-modal="true" aria-labelledby="dossierName">
+    <button class="dossier__close" id="dossierClose">Cerrar [Esc]</button>
+    <div class="dossier__avatar" id="dossierAvatar" aria-hidden="true"></div>
+    <div class="eyebrow" id="dossierGenre"></div>
+    <h2 id="dossierName"></h2>
+    <p id="dossierBio"></p>
+    <div class="dossier__facts">
+      <div><span>Activo desde</span> <span id="dossierSince"></span></div>
+      <div><span>Discografía</span> <span id="dossierDisco"></span></div>
+    </div>
+    <div class="meters" id="dossierMeters"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const artists = [
+    { id:'null', name:'NULL', genre:'Synth / Cold Wave', since:'2023',
+      bio:'Proyecto solista de synth y voces procesadas, grabado en un placard convertido en estudio a las afueras de la ciudad.',
+      disco:'Señales Perdidas EP (2026)',
+      meters:[['Energía',60],['Melodía',40],['Ruido',85]] },
+    { id:'kaia', name:'Kaia Ruiz', genre:'Folk Electrónico', since:'2022',
+      bio:'Guitarra criolla cruzada con capas electrónicas. Su primer disco se grabó entero en una sola noche de insomnio.',
+      disco:'Cielo de Hormigón (2025)',
+      meters:[['Energía',45],['Melodía',90],['Ruido',20]] },
+    { id:'turbo', name:'Turbo Cansado', genre:'Punk / Garage', since:'2021',
+      bio:'Trío de garage punk que toca más rápido de lo que ensaya. Vivo, sucio, sin edición de por medio.',
+      disco:'Ruido Blanco (2025)',
+      meters:[['Energía',95],['Melodía',30],['Ruido',90]] },
+    { id:'marea', name:'Marea Negra', genre:'Post-Punk', since:'2023',
+      bio:'Bajos pesados y letras que no piden permiso. Empezaron como banda de sala de ensayo y terminaron siendo parte del sello.',
+      disco:'Interferencia (2026)',
+      meters:[['Energía',55],['Melodía',60],['Ruido',70]] },
+    { id:'ceniza', name:'DJ Ceniza', genre:'Techno / Ambient', since:'2024',
+      bio:'Sets de techno lento y ambient de madrugada, producidos enteros en una notebook con la pantalla rota.',
+      disco:'Baja Frecuencia (2025)',
+      meters:[['Energía',70],['Melodía',50],['Ruido',55]] },
+  ];
+
+  const releases = [
+    { code:'IWR-001', artist:'DJ Ceniza', title:'Baja Frecuencia', format:'Vinilo', date:'04/2025' },
+    { code:'IWR-002', artist:'Kaia Ruiz', title:'Cielo de Hormigón', format:'Digital', date:'08/2025' },
+    { code:'IWR-003', artist:'Turbo Cansado', title:'Ruido Blanco', format:'Cassette + Digital', date:'11/2025' },
+    { code:'IWR-004', artist:'Marea Negra', title:'Interferencia', format:'Digital', date:'02/2026' },
+    { code:'IWR-005', artist:'NULL', title:'Señales Perdidas EP', format:'Digital + Vinilo', date:'05/2026' },
+  ];
+
+  function meterHTML(meters){
+    return meters.map(([label, val]) =>
+      `<div class="meter"><span class="meter__label">${label}</span><div class="meter__track"><div class="meter__fill" style="width:${val}%"></div></div></div>`
+    ).join('');
+  }
+
+  const rosterGrid = document.getElementById('rosterGrid');
+  artists.forEach(a => {
+    const card = document.createElement('button');
+    card.className = 'artist-card bracket';
+    card.setAttribute('data-artist', a.id);
+    card.innerHTML = `
+      <div class="artist-card__head">
+        <div class="avatar" style="background:linear-gradient(135deg, var(--olive), #2c3320)" aria-hidden="true">${a.name[0]}</div>
+        <div>
+          <div class="artist-card__name">${a.name}</div>
+          <div class="artist-card__genre">${a.genre}</div>
+        </div>
+      </div>
+      <div class="meters">${meterHTML(a.meters)}</div>
+    `;
+    card.addEventListener('click', () => openDossier(a, card));
+    rosterGrid.appendChild(card);
+  });
+
+  const releaseList = document.getElementById('releaseList');
+  releases.slice().reverse().forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'release-row';
+    row.innerHTML = `
+      <span class="release-row__code">${r.code}</span>
+      <span><span class="release-row__title">${r.title}</span><br><span class="release-row__artist">${r.artist}</span></span>
+      <span class="release-row__format">${r.format}</span>
+      <span class="release-row__date">${r.date}</span>
+    `;
+    releaseList.appendChild(row);
+  });
+
+  // navigation
+  const pages = document.querySelectorAll('.page');
+  const navItems = document.querySelectorAll('.nav-item');
+  const content = document.getElementById('content');
+  const sidebar = document.getElementById('sidebar');
+  const menuToggle = document.getElementById('menuToggle');
+
+  function goTo(target){
+    pages.forEach(p => p.classList.toggle('active', p.dataset.page === target));
+    navItems.forEach(n => {
+      const active = n.dataset.target === target;
+      n.classList.toggle('active', active);
+      if(active) n.setAttribute('aria-current','page'); else n.removeAttribute('aria-current');
+    });
+    content.focus();
+    closeMobileNav();
+  }
+
+  document.querySelectorAll('[data-target]').forEach(el => {
+    el.addEventListener('click', () => goTo(el.getAttribute('data-target')));
+  });
+
+  function closeMobileNav(){
+    sidebar.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded','false');
+  }
+  menuToggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  // dossier
+  const backdrop = document.getElementById('dossierBackdrop');
+  const closeBtn = document.getElementById('dossierClose');
+  let lastTrigger = null;
+
+  function openDossier(a, trigger){
+    lastTrigger = trigger;
+    document.getElementById('dossierAvatar').textContent = a.name[0];
+    document.getElementById('dossierAvatar').style.background = 'linear-gradient(135deg, var(--olive), #2c3320)';
+    document.getElementById('dossierGenre').textContent = a.genre;
+    document.getElementById('dossierName').textContent = a.name;
+    document.getElementById('dossierBio').textContent = a.bio;
+    document.getElementById('dossierSince').textContent = a.since;
+    document.getElementById('dossierDisco').textContent = a.disco;
+    document.getElementById('dossierMeters').innerHTML = meterHTML(a.meters);
+    backdrop.hidden = false;
+    closeBtn.focus();
+  }
+  function closeDossier(){
+    backdrop.hidden = true;
+    if(lastTrigger) lastTrigger.focus();
+  }
+  closeBtn.addEventListener('click', closeDossier);
+  backdrop.addEventListener('click', e => { if(e.target === backdrop) closeDossier(); });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && !backdrop.hidden) closeDossier();
+  });
+
+  // contact form
+  const form = document.getElementById('contactForm');
+  const status = document.getElementById('formStatus');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    status.textContent = 'Mensaje transmitido. Te respondemos pronto.';
+    form.reset();
+  });
+
+  // clock
+  function tick(){
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  }
+  tick(); setInterval(tick, 15000);
+
+  // boot overlay cleanup
+  const boot = document.querySelector('.boot');
+  if(boot){ boot.addEventListener('animationend', () => boot.remove()); }
+})();
+</script>
+</body>
+</html>
